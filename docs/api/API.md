@@ -5,13 +5,16 @@ Base URL: `/api/v1`
 ## 1. Santé & Observabilité (`/api/v1/health`)
 - `GET /api/v1/health` : Sonde concurrente réelle PostgreSQL (`SELECT 1`), Redis (`PING`), MinIO (`bucket_exists`) et ClamAV (`zPING`).
 
-## 2. Authentification (`/api/v1/auth`)
-- `POST /api/v1/auth/register` : Crée un utilisateur et initialise son tenant personnel de manière transactionnelle.
-- `POST /api/v1/auth/login` : Authentification Argon2id avec limitation de débit distribuée Redis (`SlidingRateLimiter`), délivrance JWT + cookies HttpOnly + rotation de `refresh_token`.
+## 2. Authentification & Validation E-mail (`/api/v1/auth`)
+- `POST /api/v1/auth/register` : Valide e-mail, nom complet et mot de passe (`>= 8` caractères), crée l'utilisateur et initialise son tenant personnel (`Tenant` + `TenantMember(OWNER)` + `StorageUsage` + `AuditLog`) dans une transaction atomique, et planifie l'e-mail standard de création d'espace (avec lien de validation 24 h).
+- `GET /api/v1/auth/verify-email?token=...` : Valide l'adresse e-mail et confirme la création de l'espace via le jeton 24 h.
+- `POST /api/v1/auth/resend-verification` : Régénère un jeton de validation et renvoie l'e-mail de confirmation (réponse générique anti-énumération).
+- `POST /api/v1/auth/login` : Authentification Argon2id avec limitation de débit distribuée Redis (`SlidingRateLimiter`), contrôle optionnel `EMAIL_VERIFICATION_REQUIRED`, délivrance JWT + cookies `HttpOnly` + rotation de `refresh_token`, `AuditLog` (`AUTH_LOGIN`) et envoi en tâche de fond de l'e-mail de confirmation de connexion.
 - `POST /api/v1/auth/refresh` : Rotation sécurisée du jeton de rafraîchissement.
 - `POST /api/v1/auth/logout` : Révocation de session et suppression des cookies.
 - `GET /api/v1/auth/me` : Profil de l'utilisateur authentifié.
 - `GET /api/v1/auth/sessions` / `DELETE /api/v1/auth/sessions/{session_id}` / `POST /api/v1/auth/sessions/revoke-all` : Gestion des sessions actives.
+- `POST /api/v1/auth/password-reset/request` & `POST /api/v1/auth/password-reset/confirm` : Réinitialisation sécurisée par jeton 1 h (avec envoi SMTP du jeton et révocation de toutes les sessions après changement).
 
 ## 3. Espaces & Tenants (`/api/v1/tenants`)
 - `GET /api/v1/tenants/my-tenants` : Liste les espaces documentaires accessibles à l'utilisateur.
@@ -21,9 +24,9 @@ Base URL: `/api/v1`
 
 ## 4. Dossiers, Documents, Versions & Corbeille (`/api/v1/documents`)
 - `GET /api/v1/documents/folders`, `GET /api/v1/documents/folders/tree`, `POST /api/v1/documents/folders`, `PATCH /api/v1/documents/folders/{folder_id}`, `PATCH /api/v1/documents/folders/{folder_id}/move`, `POST /api/v1/documents/folders/{folder_id}/copy`, `DELETE /api/v1/documents/folders/{folder_id}` (suppression récursive + désactivation des partages).
-- `GET /api/v1/documents/documents`, `GET /api/v1/documents/documents/search`, `GET /api/v1/documents/documents/{document_id}`, `PATCH /api/v1/documents/documents/{document_id}`, `POST /api/v1/documents/documents/{document_id}/copy`, `DELETE /api/v1/documents/documents/{document_id}` (mise en corbeille), `POST /api/v1/documents/documents/{document_id}/restore`, `DELETE /api/v1/documents/documents/{document_id}/purge`.
+- `GET /api/v1/documents/documents`, `GET /api/v1/documents/documents/search`, `GET /api/v1/documents/documents/{document_id}`, `GET /api/v1/documents/documents/{document_id}/preview`, `PATCH /api/v1/documents/documents/{document_id}`, `POST /api/v1/documents/documents/{document_id}/copy`, `DELETE /api/v1/documents/documents/{document_id}` (mise en corbeille), `POST /api/v1/documents/documents/{document_id}/restore`, `DELETE /api/v1/documents/documents/{document_id}/purge`.
 - `POST /api/v1/documents/documents/bulk/{move,trash,restore,purge}` : Opérations groupées atomiques.
-- `GET / POST /api/v1/documents/documents/{id}/versions`, `POST .../versions/{version_id}/restore`, `DELETE .../versions/{version_id}` : Gestion des versions bornée par `Plan.max_versions_per_file`.
+- `GET / POST /api/v1/documents/documents/{id}/versions`, `POST .../versions/upload`, `POST .../versions/{version_id}/restore`, `DELETE .../versions/{version_id}` : Gestion des versions bornée par `Plan.max_versions_per_file`.
 - `GET /api/v1/documents/trash`, `POST /api/v1/documents/trash/empty`, `POST /api/v1/documents/trash/auto-purge` : Corbeille et rétention 30 jours.
 
 ## 5. Stockage S3 MinIO, Quotas & Antivirus (`/api/v1/storage`)
@@ -41,7 +44,7 @@ Base URL: `/api/v1`
 - `GET /api/v1/shares/public/{token}`, `POST /api/v1/shares/public/{token}/access`, `POST /api/v1/shares/public/{token}/download`
 
 ## 7. Notifications, Facturation, Administration & RGPD
-- **Notifications** : `GET /api/v1/notifications`, `POST /api/v1/notifications/{notification_id}/read`, `POST /api/v1/notifications/read-all`, `POST /api/v1/notifications/check-quota`
-- **Facturation** : `GET /api/v1/billing/plans`, `POST /api/v1/billing/checkout`, `POST /api/v1/billing/webhook`
-- **Administration** (`is_superuser=True`) : `GET /api/v1/admin/stats`, `GET /api/v1/admin/audit-logs` (`json`/`csv`), `PATCH /api/v1/admin/users/{target_user_id}/status`, `PATCH /api/v1/admin/tenants/{target_tenant_id}/plan`
+- **Notifications** : `GET /api/v1/notifications`, `POST /api/v1/notifications/{notification_id}/read`, `POST /api/v1/notifications/read-all`, `DELETE /api/v1/notifications/{notification_id}`, `POST /api/v1/notifications/check-quota`
+- **Facturation** : `GET /api/v1/billing/plans`, `GET /api/v1/billing/invoices`, `POST /api/v1/billing/checkout`, `POST /api/v1/billing/webhook`
+- **Administration** (`is_superuser=True`) : `GET /api/v1/admin/stats`, `GET /api/v1/admin/users`, `GET /api/v1/admin/tenants`, `GET /api/v1/admin/audit-logs` (`json`/`csv`), `PATCH /api/v1/admin/users/{target_user_id}/status`, `PATCH /api/v1/admin/tenants/{target_tenant_id}/plan`
 - **RGPD** : `GET /api/v1/gdpr/export` (Art. 20), `POST /api/v1/gdpr/delete-account` (Art. 17)

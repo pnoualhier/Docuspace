@@ -52,6 +52,9 @@ cd /opt/docuspace
 chmod +x scripts/init/generate_env.sh
 ./scripts/init/generate_env.sh .env https://votre-domaine.fr
 
+# (Optionnel) Éditer .env pour configurer votre relais SMTP réel et activer la validation e-mail obligatoire :
+# SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_EMAIL, SMTP_TLS, EMAIL_VERIFICATION_REQUIRED=true
+
 # 3. Lancer les conteneurs avec Docker Compose
 docker compose up -d --build
 
