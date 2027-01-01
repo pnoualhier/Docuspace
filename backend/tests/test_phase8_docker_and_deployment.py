@@ -10,7 +10,6 @@ Validates:
 7. README.md & INSTALL_DEBIAN.md command/path coherence
 """
 import os
-import re
 import stat
 import subprocess
 import tempfile
@@ -101,8 +100,8 @@ def test_phase8_dockerfiles_import_paths_and_non_root_users():
     assert "ARG VITE_API_URL=/api/v1" in frontend_df
     assert "USER nginx" in frontend_df, "Le conteneur frontend doit s'exécuter en non-root (nginx)"
     assert "HEALTHCHECK" in frontend_df
-    assert re.search(r"if \[ -f package-lock\.json \]", frontend_df), (
-        "frontend.Dockerfile doit gérer l'absence de package-lock.json"
+    assert "bun install --frozen-lockfile" in frontend_df, (
+        "frontend.Dockerfile doit installer les dépendances de façon déterministe via bun.lock"
     )
 
 

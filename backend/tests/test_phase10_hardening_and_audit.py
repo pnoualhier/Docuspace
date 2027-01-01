@@ -703,7 +703,7 @@ def test_phase10_real_pg_dump_checksum_and_pg_restore_drill(pg_harness: Postgres
         checksum_file = Path(tmpdir) / "SHA256SUMS"
 
         subprocess.run(
-            [pg_dump_bin, "-h", host, "-p", port, "-U", user, "-d", pg_harness.db_name, "-F", "c", "-b", "-f", str(dump_file)],
+            [pg_dump_bin, "-h", host, "-p", port, "-U", user, "-d", pg_harness.target_db, "-F", "c", "-b", "-f", str(dump_file)],
             env=env,
             check=True,
         )
