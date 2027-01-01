@@ -1,0 +1,18 @@
+Package: docuspace
+Version: @VERSION@
+Section: web
+Priority: optional
+Architecture: all
+Installed-Size: @INSTALLED_SIZE@
+Depends: docker-ce | docker.io, docker-compose-plugin | docker-compose-v2, python3
+Maintainer: Paul Noualhier <pnoualhier@gmail.com>
+Homepage: https://github.com/pnoualhier/Docuspace
+Description: DocuSpace - plateforme SaaS de gestion documentaire personnelle (wrapper Docker)
+ Wrapper Debian qui deploie DocuSpace via Docker Compose :
+  - sources de la stack dans /opt/docuspace
+  - service systemd docuspace.service (demarrage automatique)
+  - CLI de gestion `docuspace` (start/stop/restart/status/logs/ps/upgrade)
+ PostgreSQL 16, MinIO, ClamAV, Redis, le backend FastAPI et le frontend
+ React sont executés en conteneurs ; seul le reverse proxy Nginx expose
+ les ports 80/443. Les donnees persistent dans les volumes Docker
+ docuspace_* et survivent aux mises a jour du paquet.

@@ -122,3 +122,11 @@ jobs:
           docker build -f infrastructure/docker/backend.Dockerfile -t docuspace-backend:ci .
           docker build -f infrastructure/docker/frontend.Dockerfile -t docuspace-frontend:ci .
 
+      - name: Build Debian wrapper package
+        run: |
+          bash -n packaging/deb/build-deb.sh packaging/deb/docuspace
+          sh -n packaging/deb/postinst packaging/deb/prerm packaging/deb/postrm
+          bash packaging/deb/build-deb.sh
+          dpkg-deb --info dist/docuspace_*.deb > /dev/null
+          dpkg-deb --contents dist/docuspace_*.deb | grep -qE "usr/bin/docuspace|usr/lib/systemd/system/docuspace.service|opt/docuspace/docker-compose.yml"
+

@@ -1,0 +1,17 @@
+#!/bin/sh
+# postrm for docuspace: purge application tree, keep Docker data volumes
+set -e
+
+if [ "$1" = purge ]; then
+  rm -rf /opt/docuspace
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+  fi
+  cat <<'EOF'
+Les donnees DocuSpace persistent dans les volumes Docker docuspace_*
+(postgres_data, minio_data, redis_data, clamav_db, quarantine_data, nginx_logs).
+Pour les supprimer definitivement :
+  docker volume rm docuspace_postgres_data docuspace_minio_data docuspace_redis_data \
+    docuspace_clamav_db docuspace_quarantine_data docuspace_nginx_logs
+EOF
+fi

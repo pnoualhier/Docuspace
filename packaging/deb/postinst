@@ -1,0 +1,22 @@
+#!/bin/sh
+# postinst for docuspace: register and enable the systemd unit
+set -e
+
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+  systemctl enable docuspace.service >/dev/null 2>&1 || true
+fi
+
+cat <<'EOF'
+DocuSpace est installe dans /opt/docuspace.
+
+  Demarrage (genere /opt/docuspace/.env au premier lancement) :
+      sudo docuspace start
+  Suivi :
+      sudo docuspace status | ps | logs
+  Mise a jour des conteneurs (apres mise a jour du paquet) :
+      sudo docuspace upgrade
+
+Le service est active au boot mais non demarre automatiquement
+apres l'installation : lancez `sudo docuspace start`.
+EOF

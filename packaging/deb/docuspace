@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# =========================================================================
+# DocuSpace management CLI (installed as /usr/bin/docuspace)
+# Thin wrapper around systemctl and docker compose for /opt/docuspace.
+# =========================================================================
+set -euo pipefail
+
+DOCUSPACE_ROOT="${DOCUSPACE_ROOT:-/opt/docuspace}"
+COMPOSE="docker compose"
+SERVICE="docuspace.service"
+
+[ -d "${DOCUSPACE_ROOT}" ] && cd "${DOCUSPACE_ROOT}"
+
+usage() {
+  cat <<'EOF'
+DocuSpace — gestion de la stack Docker Compose (/opt/docuspace)
+
+Usage : docuspace <commande> [arguments]
+
+Commandes :
+  start              Démarre la stack (génère /opt/docuspace/.env au premier lancement)
+  stop               Arrête la stack (les conteneurs et volumes sont conservés)
+  restart            Redémarre la stack
+  status             État du service systemd docuspace.service
+  ps                 État des conteneurs Docker Compose
+  logs [service...]  Suit les logs (Ctrl-C pour quitter), ex. : docuspace logs backend
+  upgrade            Met à jour les conteneurs : pull des images, rebuild, migrations Alembic
+  health             Sonde de santé API (http://localhost/api/v1/health)
+  help               Affiche cette aide
+
+Le paquet se met à jour avec APT (apt upgrade) ; `docuspace upgrade`
+applique ensuite la version installée aux conteneurs.
+EOF
+}
+
+ensure_env() {
+  if [ ! -f "${DOCUSPACE_ROOT}/.env" ]; then
+    echo "[*] Première exécution : génération de ${DOCUSPACE_ROOT}/.env (secrets cryptographiques)..."
+    bash "${DOCUSPACE_ROOT}/scripts/init/generate_env.sh" "${DOCUSPACE_ROOT}/.env" "${DOCUSPACE_APP_URL:-http://localhost}" > /dev/null
+    chmod 600 "${DOCUSPACE_ROOT}/.env"
+    echo "[+] ${DOCUSPACE_ROOT}/.env généré (mode 600). Éditez-le pour configurer SMTP ou le port d'écoute."
+  fi
+}
+
+case "${1:-help}" in
+  start)
+    systemctl start "${SERVICE}"
+    ;;
+  stop)
+    systemctl stop "${SERVICE}"
+    ;;
+  restart)
+    systemctl restart "${SERVICE}"
+    ;;
+  status)
+    systemctl status "${SERVICE}" --no-pager
+    ;;
+  ps)
+    ${COMPOSE} ps
+    ;;
+  logs)
+    shift || true
+    ${COMPOSE} logs -f --tail=200 "$@"
+    ;;
+  upgrade)
+    ensure_env
+    echo "[*] Récupération des images..."
+    ${COMPOSE} pull
+    echo "[*] Reconstruction et redémarrage..."
+    ${COMPOSE} up -d --build
+    echo "[*] Application des migrations de base de données..."
+    ${COMPOSE} exec -T backend alembic upgrade head
+    echo "[+] DocuSpace est à jour. Sonde : docuspace health"
+    ;;
+  health)
+    curl -fsS "http://127.0.0.1:${HTTP_PORT:-80}/api/v1/health" && echo
+    ;;
+  ensure-env)
+    ensure_env
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    usage
+    echo
+    echo "[!] Commande inconnue : $1" >&2
+    exit 1
+    ;;
+esac

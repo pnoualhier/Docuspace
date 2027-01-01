@@ -4,6 +4,17 @@ Toutes les modifications notables de fiabilisation, sécurité et fonctionnalit�
 
 ---
 
+## [Unreleased]
+
+### Packaging Debian (wrapper .deb)
+- Ajout de `packaging/deb/` : construction d'un paquet wrapper `docuspace_<version>_all.deb` (`./packaging/deb/build-deb.sh`, version dérivée de `CHANGELOG.md`).
+- Contenu du paquet : arbre applicatif dans `/opt/docuspace`, unité systemd `docuspace.service` (`docker compose up -d --build` + `alembic upgrade head`, activée au boot) et CLI de gestion `/usr/bin/docuspace` (`start`, `stop`, `restart`, `status`, `ps`, `logs`, `upgrade`, `health`).
+- Génération automatique de `/opt/docuspace/.env` (secrets aléatoires, mode 600) au premier démarrage ; volumes Docker `docuspace_*` préservés lors des mises à jour et de la purge.
+- Scripts mainteneur `postinst`/`prerm`/`postrm` (activation systemd, arrêt propre à la suppression, conservation des volumes à la purge) et étape de build/vérification du paquet dans le job CI `docker-validation`.
+- Documentation : `docs/deployment/INSTALL_DEB.md` et section dédiée du `README.md`.
+
+---
+
 ## [1.2.0] — 2026-12-12 — Finalisation Frontend Dynamique, Notifications SMTP & Rapport Final (Phase 10)
 
 ### Suppression Intégrale du Prototype & Frontend 100 % Dynamique
