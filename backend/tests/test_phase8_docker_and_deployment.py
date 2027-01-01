@@ -10,7 +10,6 @@ Validates:
 7. README.md & INSTALL_DEBIAN.md command/path coherence
 """
 import os
-import re
 import stat
 import subprocess
 import tempfile
@@ -101,8 +100,8 @@ def test_phase8_dockerfiles_import_paths_and_non_root_users():
     assert "ARG VITE_API_URL=/api/v1" in frontend_df
     assert "USER nginx" in frontend_df, "Le conteneur frontend doit s'exécuter en non-root (nginx)"
     assert "HEALTHCHECK" in frontend_df
-    assert re.search(r"if \[ -f package-lock\.json \]", frontend_df), (
-        "frontend.Dockerfile doit gérer l'absence de package-lock.json"
+    assert "bun install --frozen-lockfile" in frontend_df, (
+        "frontend.Dockerfile doit installer les dépendances de façon déterministe via bun.lock"
     )
 
 
@@ -135,9 +134,9 @@ def test_phase8_no_committed_secrets_or_default_passwords():
             assert 'os.getenv("SECRET_KEY", "super_secret' not in content
             assert 'docuspace_secure_password_change_me@' not in content
             assert 'os.getenv("MINIO_SECRET_KEY", "docuspace' not in content
-            assert Settings.model_fields["MINIO_ACCESS_KEY"].default == ""
-            assert Settings.model_fields["MINIO_SECRET_KEY"].default == ""
-            assert Settings.model_fields["REDIS_URL"].default == ""
+            assert 'MINIO_ACCESS_KEY: str = os.getenv("MINIO_ACCESS_KEY", "")' in content
+            assert 'MINIO_SECRET_KEY: str = os.getenv("MINIO_SECRET_KEY", "")' in content
+            assert 'REDIS_URL: str = os.getenv("REDIS_URL", "")' in content
         else:
             for lit in forbidden_literals:
                 assert lit not in content, f"Secret statique interdit trouvé dans {path}: {lit}"

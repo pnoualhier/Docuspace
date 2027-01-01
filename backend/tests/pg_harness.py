@@ -8,6 +8,7 @@ import socket
 import subprocess
 import tempfile
 from pathlib import Path
+from urllib.parse import quote, urlparse, urlunparse
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +36,7 @@ class PostgresHarness:
         if self.external_url:
             self.super_async_url = self.external_url
             self.super_sync_url = self.external_url.replace("+asyncpg", "")
-            self.app_async_url = os.getenv("TEST_APP_DATABASE_URL", self.external_url)
+            self.app_async_url = self._external_app_url()
             self._ensure_extensions_and_app_role()
             return
 
@@ -68,6 +69,23 @@ class PostgresHarness:
             stdout=subprocess.DEVNULL,
         )
         self._ensure_extensions_and_app_role()
+
+    def _external_app_url(self) -> str:
+        override = os.getenv("TEST_APP_DATABASE_URL", "").strip()
+        if override:
+            return override
+        parsed = urlparse(self.external_url)
+        app_credentials = f"docuspace_app:{quote('AppTestPass99!', safe='')}"
+        netloc = f"{app_credentials}@{parsed.hostname}"
+        if parsed.port:
+            netloc += f":{parsed.port}"
+        return urlunparse(parsed._replace(netloc=netloc))
+
+    @property
+    def target_db(self) -> str:
+        if self.external_url:
+            return (urlparse(self.super_sync_url).path or "/").lstrip("/")
+        return self.db_name
 
     def run_psql(self, sql: str, db: str | None = None):
         target_db = db or self.db_name
