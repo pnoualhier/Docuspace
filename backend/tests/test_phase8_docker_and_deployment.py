@@ -134,9 +134,9 @@ def test_phase8_no_committed_secrets_or_default_passwords():
             assert 'os.getenv("SECRET_KEY", "super_secret' not in content
             assert 'docuspace_secure_password_change_me@' not in content
             assert 'os.getenv("MINIO_SECRET_KEY", "docuspace' not in content
-            assert Settings.model_fields["MINIO_ACCESS_KEY"].default == ""
-            assert Settings.model_fields["MINIO_SECRET_KEY"].default == ""
-            assert Settings.model_fields["REDIS_URL"].default == ""
+            assert 'MINIO_ACCESS_KEY: str = os.getenv("MINIO_ACCESS_KEY", "")' in content
+            assert 'MINIO_SECRET_KEY: str = os.getenv("MINIO_SECRET_KEY", "")' in content
+            assert 'REDIS_URL: str = os.getenv("REDIS_URL", "")' in content
         else:
             for lit in forbidden_literals:
                 assert lit not in content, f"Secret statique interdit trouvé dans {path}: {lit}"

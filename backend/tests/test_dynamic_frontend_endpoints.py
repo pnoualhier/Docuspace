@@ -227,6 +227,7 @@ async def test_dynamic_frontend_endpoints_and_guards(pg_client: AsyncClient, db_
         )
         db.add(notif)
         await db.commit()
+        await set_tenant_context(db, str(owner_tenant_id), is_superuser=False)
         await db.refresh(notif)
         notif_id = notif.id
 
