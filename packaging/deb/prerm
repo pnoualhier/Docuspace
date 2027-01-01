@@ -1,0 +1,7 @@
+#!/bin/sh
+# prerm for docuspace: stop the stack on removal (not on upgrade)
+set -e
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+  systemctl stop docuspace.service || true
+fi

@@ -53,6 +53,18 @@ L'application est disponible uniquement via le reverse proxy Nginx :
 
 > Les services internes (**PostgreSQL**, **Redis**, **MinIO**, **ClamAV**, **Backend**, **Frontend**) sont isolés sur les réseaux Docker internes (`docuspace-internal` / `docuspace-edge`) et ne sont pas exposés publiquement.
 
+### Alternative : paquet Debian (.deb)
+
+Un paquet wrapper `docuspace_<version>_all.deb` automatise cette installation : arbre applicatif dans `/opt/docuspace`, unité systemd `docuspace.service` (démarrage au boot, migrations Alembic) et CLI de gestion `/usr/bin/docuspace` (`start/stop/restart/status/logs/ps/upgrade/health`).
+
+```bash
+./packaging/deb/build-deb.sh          # construit dist/docuspace_<version>_all.deb
+sudo apt install ./dist/docuspace_<version>_all.deb
+sudo docuspace start                  # génère /opt/docuspace/.env au premier lancement
+```
+
+Voir le [guide d'installation via paquet Debian](docs/deployment/INSTALL_DEB.md).
+
 ---
 
 ## 🧪 Tests & Vérification
